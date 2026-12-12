@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --------------------------------------------------------
+// User
+// --------------------------------------------------------
+model User {
+  id            String    @id
+  username      String?
+  discriminator String?
+  avatar        String?
+  bot           Boolean   @default(false)
+  playCount     Int       @default(0)
+  lastSeenAt    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  favorites  FavoriteTrack[]
+  playlists  Playlist[]
+  requests   DjRequestLog[]
+  audits     AuditLog[]
+
+  @@map("users")
+}
+
+// --------------------------------------------------------
+// Guild
+// --------------------------------------------------------
+model Guild {
+  id                    String   @id
+  name                  String?
+  ownerId               String?
+
+  djRoleId              String?
+  requestChannelId      String?
+  announcementChannelId String?
+  voiceChannelId        String?
+  playerMessageId       String?
+
+  volume                Int      @default(80)
+  defaultLoopMode       String   @default("off")
+  autoplayEnabled       Boolean  @default(true)
+  twentyFourSeven       Boolean  @default(false)
+  maxVolume             Int      @default(100)
+  maxQueueSize          Int      @default(500)
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  playlists       Playlist[]
+  djSettings      DjSetting[]
+  allowedChannels AllowedChannel[]
+  blockedChannels BlockedChannel[]
+  requestLogs     DjRequestLog[]
+  audits          AuditLog[]
+  serverStats     ServerStat[]
+
+  @@map("guilds")
+}
+
+// --------------------------------------------------------
+// Playlist
+// --------------------------------------------------------
+model Playlist {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  isPublic    Boolean  @default(true)
+  ownerId     String
+  guildId     String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner   User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  guild   Guild?          @relation(fields: [guildId], references: [id], onDelete: SetNull)
+  tracks  PlaylistTrack[]
+
+  @@index([ownerId])
+  @@index([guildId])
+  @@map("playlists")
+}
+
+// --------------------------------------------------------
+// PlaylistTrack
+// --------------------------------------------------------
+model PlaylistTrack {
+  id         String   @id @default(uuid())
+  playlistId String
+  trackId    String
+  title      String
+  author     String
+  duration   Int
+  position   Int
+  uri        String?
+  artworkUrl String?
+  source     String
+  createdAt  DateTime @default(now())
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, position])
+  @@index([playlistId])
+  @@map("playlist_tracks")
+}
+
+// --------------------------------------------------------
+// FavoriteTrack
+// --------------------------------------------------------
+model FavoriteTrack {
+  id         String   @id @default(uuid())
+  userId     String
+  trackId    String
+  title      String
+  author     String
+  duration   Int
+  source     String
+  uri        String?
+  artworkUrl String?
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, trackId])
+  @@index([userId])
+  @@map("favorite_tracks")
+}
+
+// --------------------------------------------------------
+// DjSetting
+// --------------------------------------------------------
+model DjSetting {
+  id              String   @id @default(uuid())
+  guildId         String
+  djRoleId        String
+  permissionLevel String   @default("dj")
+  createdAt       DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, djRoleId])
+  @@index([guildId])
+  @@map("dj_settings")
+}
+
+// --------------------------------------------------------
+// AllowedChannel
+// --------------------------------------------------------
+model AllowedChannel {
+  id        String   @id @default(uuid())
+  guildId   String
+  channelId String
+  type      String
+  purpose   String
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, channelId])
+  @@index([guildId])
+  @@map("allowed_channels")
+}
+
+// --------------------------------------------------------
+// BlockedChannel
+// --------------------------------------------------------
+model BlockedChannel {
+  id        String   @id @default(uuid())
+  guildId   String
+  channelId String
+  type      String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@unique([guildId, channelId])
+  @@index([guildId])
+  @@map("blocked_channels")
+}
+
+// --------------------------------------------------------
+// DjRequestLog
+// --------------------------------------------------------
+model DjRequestLog {
+  id        String   @id @default(uuid())
+  guildId   String
+  userId    String
+  trackId   String
+  action    String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([guildId])
+  @@index([userId])
+  @@map("dj_request_logs")
+}
+
+// --------------------------------------------------------
+// AuditLog
+// --------------------------------------------------------
+model AuditLog {
+  id        String   @id @default(uuid())
+  guildId   String
+  userId    String?
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+  user  User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([guildId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+// --------------------------------------------------------
+// ServerStat
+// --------------------------------------------------------
+model ServerStat {
+  id          String   @id @default(uuid())
+  guildId     String
+  guildName   String?
+  players     Int      @default(0)
+  queueLength Int      @default(0)
+  plays       Int      @default(0)
+  uptime      Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  guild Guild @relation(fields: [guildId], references: [id], onDelete: Cascade)
+
+  @@index([guildId])
+  @@index([createdAt])
+  @@map("server_stats")
+}
