@@ -162,6 +162,41 @@ The bot container runs `prisma migrate deploy` before starting. Lavalink plugin
 versions are pinned in [`lavalink/application.yml`](lavalink/application.yml) and
 should be checked against [lavalink.dev](https://lavalink.dev) before upgrades.
 
+## Deploy to Render
+
+The repository includes a [`render.yaml`](render.yaml) Blueprint that provisions:
+
+| Resource        | Type                       | Purpose                         |
+| --------------- | -------------------------- | ------------------------------- |
+| `nox-music-bot` | Background worker (Docker) | The Discord bot                 |
+| `nox-lavalink`  | Private service (Docker)   | Lavalink v4 audio node          |
+| `nox-redis`     | Key Value                  | Cache + distributed rate limits |
+| `nox-postgres`  | PostgreSQL                 | Persistent data                 |
+
+**Activate it:**
+
+1. Open the [Render Dashboard](https://dashboard.render.com) → **New** → **Blueprint**.
+2. Select the `dexter07-pixel/nox-music` repository and apply the Blueprint.
+3. When prompted, enter `DISCORD_TOKEN`, `DISCORD_CLIENT_ID`, and optionally
+   `DISCORD_GUILD_ID` (instant command registration for one server) plus Spotify
+   credentials if you want Spotify metadata.
+4. Deploy. On boot the bot runs `prisma migrate deploy`, connects to Lavalink and
+   registers all slash commands automatically.
+5. Invite the bot to your server with the OAuth2 URL from the Discord Developer
+   Portal (permissions: View Channels, Send Messages, Embed Links, Read Message
+   History, Connect, Speak, Use Application Commands).
+
+**Render caveats:**
+
+- Background workers and private services have **no free plan**; Render bills them
+  per compute plan. Postgres and Key Value can run on the free plan.
+- Free Postgres databases **expire 30 days after creation**, and free Key Value
+  instances are in-memory only (data is lost on restart). Use paid plans for
+  production.
+- Lavalink is a JVM service and needs at least a `1c-2g` plan for the configured
+  `-Xmx1G` heap.
+- The bot keeps no state on local disk, so Render's ephemeral filesystem is safe.
+
 ## Commands
 
 ### Playback

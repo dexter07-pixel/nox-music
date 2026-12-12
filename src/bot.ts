@@ -85,6 +85,7 @@ export class NoxMusicBot {
         { user: this.client.user?.tag, guilds: this.client.guilds.cache.size },
         'NØX Music is online',
       );
+      void this.syncApplicationCommands();
     });
 
     this.client.on('interactionCreate', (interaction) => {
@@ -112,6 +113,39 @@ export class NoxMusicBot {
           .reply({ content: 'An unexpected error occurred.', flags: MessageFlags.Ephemeral })
           .catch(() => {});
       }
+    }
+  }
+
+  /**
+   * Register slash commands on startup (idempotent PUT). Guild commands when
+   * DISCORD_GUILD_ID is set (instant), otherwise global commands.
+   */
+  private async syncApplicationCommands(): Promise<void> {
+    try {
+      const body = this.registry.toDiscordJson();
+
+      if (this.env.DISCORD_GUILD_ID) {
+        const guild = await this.client.guilds.fetch(this.env.DISCORD_GUILD_ID).catch(() => null);
+        if (!guild) {
+          this.logger.warn(
+            { guildId: this.env.DISCORD_GUILD_ID },
+            'DISCORD_GUILD_ID not found; skipping guild command registration',
+          );
+          return;
+        }
+        await guild.commands.set(body as unknown as Parameters<typeof guild.commands.set>[0]);
+        this.logger.info({ count: body.length, scope: 'guild' }, 'Slash commands registered');
+        return;
+      }
+
+      const application = this.client.application;
+      if (!application) return;
+      await application.commands.set(
+        body as unknown as Parameters<typeof application.commands.set>[0],
+      );
+      this.logger.info({ count: body.length, scope: 'global' }, 'Slash commands registered');
+    } catch (err) {
+      this.logger.error({ err }, 'Failed to register slash commands on startup');
     }
   }
 

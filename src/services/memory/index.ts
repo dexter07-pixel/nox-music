@@ -18,15 +18,17 @@ export class MemoryService implements RedisClient {
 
   constructor(env: Env) {
     this.prefix = `nox:${env.NODE_ENV}:`;
-    this.client = new Redis({
-      host: env.REDIS_HOST,
-      port: env.REDIS_PORT,
-      password: env.REDIS_PASSWORD || undefined,
-      db: env.REDIS_DB,
-      lazyConnect: false,
-      maxRetriesPerRequest: 3,
-      enableAutoPipelining: false,
-    });
+    this.client = env.REDIS_URL
+      ? new Redis(env.REDIS_URL)
+      : new Redis({
+          host: env.REDIS_HOST,
+          port: env.REDIS_PORT,
+          password: env.REDIS_PASSWORD || undefined,
+          db: env.REDIS_DB,
+          lazyConnect: false,
+          maxRetriesPerRequest: 3,
+          enableAutoPipelining: false,
+        });
 
     this.client.on('connect', () => {
       // Logger would be injected, but keeping simple for now

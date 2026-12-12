@@ -6,7 +6,8 @@
 # ============================================================
 
 server:
-  port: 2333
+  # Render (and most PaaS providers) inject PORT; fall back to 2333 locally.
+  port: ${PORT:2333}
   address: 0.0.0.0
 
 plugins:

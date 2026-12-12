@@ -1,0 +1,97 @@
+# ============================================================
+# NØX Music - Render Blueprint
+# Deploy: Render Dashboard -> New -> Blueprint -> select this repo
+# Requires a paid workspace for the worker/private services
+# (Render has no free plan for background workers or private
+# services). Postgres and Key Value can run on the free plan.
+# ============================================================
+
+services:
+  # ----------------------------------------------------------
+  # Discord bot (background worker - no inbound HTTP)
+  # ----------------------------------------------------------
+  - type: worker
+    name: nox-music-bot
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: 0.5c-512mb
+    region: oregon
+    maxShutdownDelaySeconds: 120
+    preDeployCommand: npx prisma migrate deploy
+    envVars:
+      - key: DISCORD_TOKEN
+        sync: false
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_GUILD_ID
+        sync: false
+      - key: LAVALINK_HOST
+        fromService:
+          name: nox-lavalink
+          type: pserv
+          property: host
+      - key: LAVALINK_PORT
+        fromService:
+          name: nox-lavalink
+          type: pserv
+          property: port
+      - key: LAVALINK_PASSWORD
+        fromService:
+          name: nox-lavalink
+          type: pserv
+          envVarKey: LAVALINK_PASSWORD
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nox-postgres
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          name: nox-redis
+          type: keyvalue
+          property: connectionString
+      - key: NODE_ENV
+        value: production
+      - key: LOG_PRETTY
+        value: 'false'
+      - key: LOG_LEVEL
+        value: info
+      - key: DEFAULT_VOLUME
+        value: '80'
+
+  # ----------------------------------------------------------
+  # Lavalink v4 audio node (private service)
+  # ----------------------------------------------------------
+  - type: pserv
+    name: nox-lavalink
+    runtime: docker
+    dockerfilePath: ./lavalink/Dockerfile
+    dockerContext: ./lavalink
+    plan: 1c-2g
+    region: oregon
+    envVars:
+      - key: LAVALINK_PASSWORD
+        generateValue: true
+      - key: SPOTIFY_CLIENT_ID
+        sync: false
+      - key: SPOTIFY_CLIENT_SECRET
+        sync: false
+      - key: _JAVA_OPTIONS
+        value: -Xmx1G
+
+  # ----------------------------------------------------------
+  # Redis-compatible Key Value instance
+  # ----------------------------------------------------------
+  - type: keyvalue
+    name: nox-redis
+    plan: free
+    region: oregon
+    ipAllowList: [] # Internal connections only
+    maxmemoryPolicy: noeviction
+
+databases:
+  - name: nox-postgres
+    plan: free
+    region: oregon
+    databaseName: noxmusic
+    user: nox
