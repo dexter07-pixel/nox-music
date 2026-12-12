@@ -1,16 +1,14 @@
 # syntax=docker/dockerfile:1
 
 # ---------- Build stage ----------
-FROM node:22-slim AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 
-RUN apt-get update -y \
-  && apt-get install -y --no-install-recommends openssl ca-certificates \
-  && rm -rf /var/lib/apt/lists/* \
-  && corepack enable
+# Install pnpm and corepack
+RUN corepack enable && corepack prepare pnpm@12.29.0 --activate
 
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 COPY prisma ./prisma
 RUN pnpm prisma generate
