@@ -1,0 +1,10 @@
+[build]
+  dockerfile = "Dockerfile"
+
+[deploy]
+  start_command = "node dist/index.js"
+  restart_policy = "always_on"
+
+[environments]
+
+[services]

@@ -1,8 +1,5 @@
 {
   "functions": {
-    "api/health": "src/api/health.ts"
-  },
-  "rewrites": [
-    { "source": "/api/health", "destination": "api/health" }
-  ]
+    "api/health": "./src/api/health.ts"
+  }
 }

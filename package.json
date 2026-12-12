@@ -1,7 +1,7 @@
 {
   "name": "nox-music",
   "version": "1.0.0",
-  "description": "NØX Music - production-grade Discord music bot powered by Lavalink",
+  "description": "N\u00d8X Music - production-grade Discord music bot powered by Lavalink",
   "type": "module",
   "main": "dist/index.js",
   "engines": {
@@ -36,13 +36,6 @@
   ],
   "author": "",
   "license": "ISC",
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.29.0",
-      "onFail": "download"
-    }
-  },
   "packageManager": "pnpm@12.29.0",
   "dependencies": {
     "@discordjs/voice": "^0.19.2",
