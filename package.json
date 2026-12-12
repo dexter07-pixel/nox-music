@@ -57,6 +57,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.20.8",
+    "@vercel/node": "40.0.0-snapshot-1a9c81e7f6d2",
     "eslint": "^10.16.0",
     "nodemon": "^3.1.14",
     "prettier": "^3.10.2",
