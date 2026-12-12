@@ -1,46 +1,40 @@
 # ============================================================
-# NØX Music - Render Blueprint
-# Deploy: Render Dashboard -> New -> Blueprint -> select this repo
-# Requires a paid workspace for the worker/private services
-# (Render has no free plan for background workers or private
-# services). Postgres and Key Value can run on the free plan.
+# NØX Music - Render Free‑Tier Blueprint
+# Deploy: Render Dashboard → New → Blueprint → select this repo
+# Uses only free tiers: web service, Postgres, Key Value.
+# Lavalink must be reachable at the LAVALINK_URL/LAVALINK_PASSWORD
+# provided below (run locally or on any host).
 # ============================================================
 
 services:
   # ----------------------------------------------------------
-  # Discord bot (background worker - no inbound HTTP)
+  # Discord bot (free web service)
   # ----------------------------------------------------------
-  - type: worker
+  - type: web
     name: nox-music-bot
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    plan: 0.5c-512mb
+    plan: free
     region: oregon
     maxShutdownDelaySeconds: 120
     preDeployCommand: npx prisma migrate deploy
     envVars:
+      # --- Discord ---
       - key: DISCORD_TOKEN
         sync: false
       - key: DISCORD_CLIENT_ID
         sync: false
       - key: DISCORD_GUILD_ID
         sync: false
-      - key: LAVALINK_HOST
-        fromService:
-          name: nox-lavalink
-          type: pserv
-          property: host
-      - key: LAVALINK_PORT
-        fromService:
-          name: nox-lavalink
-          type: pserv
-          property: port
+
+      # --- Lavalink (point to your own Lavalink instance) ---
+      - key: LAVALINK_URL
+        value: 'http://localhost:2333' # <‑‑ change if Lavalink is remote
       - key: LAVALINK_PASSWORD
-        fromService:
-          name: nox-lavalink
-          type: pserv
-          envVarKey: LAVALINK_PASSWORD
+        value: 'youshallnotpass' # <‑‑ must match Lavalink app.yml
+
+      # --- Render‑provided databases ---
       - key: DATABASE_URL
         fromDatabase:
           name: nox-postgres
@@ -50,6 +44,8 @@ services:
           name: nox-redis
           type: keyvalue
           property: connectionString
+
+      # --- App behaviour ---
       - key: NODE_ENV
         value: production
       - key: LOG_PRETTY
@@ -60,33 +56,23 @@ services:
         value: '80'
 
   # ----------------------------------------------------------
-  # Lavalink v4 audio node (private service)
+  # PostgreSQL (free, 30‑day expiry)
   # ----------------------------------------------------------
-  - type: pserv
-    name: nox-lavalink
-    runtime: docker
-    dockerfilePath: ./lavalink/Dockerfile
-    dockerContext: ./lavalink
-    plan: 1c-2g
+  - type: datastore
+    name: nox-postgres
+    plan: free
     region: oregon
-    envVars:
-      - key: LAVALINK_PASSWORD
-        generateValue: true
-      - key: SPOTIFY_CLIENT_ID
-        sync: false
-      - key: SPOTIFY_CLIENT_SECRET
-        sync: false
-      - key: _JAVA_OPTIONS
-        value: -Xmx1G
+    databaseName: noxmusic
+    user: nox
 
   # ----------------------------------------------------------
-  # Redis-compatible Key Value instance
+  # Redis Key Value (free, in‑memory only)
   # ----------------------------------------------------------
   - type: keyvalue
     name: nox-redis
     plan: free
     region: oregon
-    ipAllowList: [] # Internal connections only
+    ipAllowList: [] # internal connections only
     maxmemoryPolicy: noeviction
 
 databases:
