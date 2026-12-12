@@ -1,0 +1,119 @@
+# Cloud Run Background Service configuration
+# This runs the Discord music bot as a background service,
+# which does NOT require an HTTP endpoint and stays running
+# until it receives a shutdown signal.
+# Documentation: https://cloud.google.com/run/docs/background-services
+
+# Build configuration
+build:
+  # Use the Dockerfile at the repo root
+  cloud_run_dockerfile: ./Dockerfile
+
+# Service configuration
+service:
+  # Name your service
+  # This will be deployed to a URL like: SERVICE-NAME-REGION.RUN.app
+  name: nox-music-bot
+
+  # Region where the service will be deployed
+  region: us-central1
+
+  # Traffic configuration - 100% to this revision
+  # For background services, traffic is not applicable (no HTTP)
+  traffic:
+    percentage: 0
+    # targetRevision: ''
+
+  # Port - not used for background services, but required by schema
+  # Set to 8080 as Cloud Run default
+  port: 8080
+
+  # Environment configuration
+  env:
+    # Discord bot token
+    - key: DISCORD_TOKEN
+      # Value can be set via: gcloud run services update --set-env-vars ...
+      # or via the GCP console / gcloud CLI
+    - key: DISCORD_CLIENT_ID
+    - key: LAVALINK_URL
+      # e.g., http://localhost:2333 or your remote Lavalink host
+    - key: LAVALINK_PASSWORD
+      # Must match Lavalink application.yml
+    - key: DATABASE_URL
+      # PostgreSQL connection string
+    - key: REDIS_URL
+      # Redis connection string
+    - key: NODE_ENV
+      value: production
+    - key: DEFAULT_VOLUME
+      value: '80'
+    - key: LOG_LEVEL
+      value: info
+    - key: RATE_LIMIT_MAX
+      value: '15'
+    - key: RATE_LIMIT_WINDOW_MS
+      value: '10000'
+
+  # Service account (optional)
+  # If left empty, defaults to Cloud Run default service account
+
+  # Max instances - for background services, this controls scaling
+  # Higher values keep the service warmer but cost more
+  maxInstances: 1
+
+  # Concurrency - not typically set for background services
+  concurrency: 80
+
+  # Timeout (seconds) - how long before Cloud Run considers the service unresponsive
+  timeoutSeconds: 300
+
+  # retries configuration (for request-level retries, not used for background)
+  # ...
+
+  # Enable auto-rollback
+  # ...
+
+# Secrets (optional - use Secret Manager for production)
+# secrets:
+#   - key: DISCORD_TOKEN
+#     secret: projects/your-project/secrets/discord-token/versions/latest
+
+# Persistent volume (optional)
+# volumes:
+#   - name: prisma-data
+#     secret: ...
+#     path: /app/prisma
+
+# Health check configuration
+# For background services, health checks are optional but recommended
+healthCheck:
+  # Since this is a background service, we use a different approach
+  # Cloud Run will check the process is running
+  # You can skip this or set a simple check
+  # The service is considered healthy if it starts without error
+
+  # For background services, Cloud Run checks the process liveness
+  # after the container starts successfully.
+  # No HTTP health check is needed.
+
+  # Liveness probe - optional for background
+  # You can specify a command to check if the process is alive
+  # livenessProbe:
+  #   httpGet:
+  #     path: /health
+  #     port: 8080
+  #   initialDelaySeconds: 30
+  #   periodSeconds: 60
+
+  # Readiness probe - optional for background
+  # readinessProbe: {}
+
+# Auto-delete inactive revisions
+# Cloud Run automatically keeps the latest revision and can delete old ones
+# autoDeleteDefaults:
+#   daysAfterServiceDelete: 7
+#   daysAfterRevisionCreated: 90
+
+# ...
+
+# End of configuration
